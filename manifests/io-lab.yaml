@@ -1,0 +1,21 @@
+# 시험용 합성 매니페스트. 실제 서비스와 무관하며 어디에도 배포하지 않는다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: io-lab-oom
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: io-lab-oom}
+  template:
+    metadata:
+      labels: {app: io-lab-oom}
+    spec:
+      containers:
+        - name: app
+          image: example.invalid/io-lab:1
+          resources:
+            requests:
+              memory: 16Mi
+            limits:
+              memory: 128Mi

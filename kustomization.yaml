@@ -1,0 +1,8 @@
+# App CI 의 이미지 태그 갱신을 흉내 내는 합성 파일.
+resources:
+  - manifests/io-lab.yaml
+images:
+  - name: lab/backend
+    newTag: "0000000"
+  - name: lab/frontend
+    newTag: "0000000"
