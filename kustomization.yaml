@@ -3,6 +3,6 @@ resources:
   - manifests/io-lab.yaml
 images:
   - name: lab/backend
-    newTag: "0000000"
+    newTag: "aaaaaaa"
   - name: lab/frontend
-    newTag: "0000000"
+    newTag: "aaaaaaa"
