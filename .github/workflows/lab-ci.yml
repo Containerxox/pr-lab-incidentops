@@ -1,0 +1,31 @@
+# 임시 저장소 전용. CI 전용 App 토큰으로 push 와 rebase 재시도(B5)를 확인한다. App CI 의 build-push.yml 과 같은 방식이다.
+name: lab-ci
+on: workflow_dispatch
+permissions: {}
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          client-id: ${{ vars.CONFIG_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CONFIG_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - uses: actions/checkout@v4
+        with: {token: "${{ steps.app.outputs.token }}", path: a}
+      - uses: actions/checkout@v4
+        with: {token: "${{ steps.app.outputs.token }}", path: b}
+      - name: push, then push again from an outdated clone
+        run: |
+          for d in a b; do
+            git -C "$d" config user.name "github-actions[bot]"
+            git -C "$d" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            mkdir -p "$d/lab"
+            echo "${GITHUB_RUN_ID}" > "$d/lab/ci-$d.txt"
+            git -C "$d" add lab
+            git -C "$d" commit -q -m "lab-ci: $d"
+          done
+          git -C b push
+          cd a
+          git push || (git pull --rebase && git push)

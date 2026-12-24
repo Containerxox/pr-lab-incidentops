@@ -1,12 +1,13 @@
 """PR 필수 검사(pr-check). main 에 있는 이 파일을 실행한다(PR 브랜치의 파일은 쓰지 않는다).
 
-IncidentOps 복구 PR(head 가 incidentops/ 이거나 작성자가 Bot)은 다음을 모두 만족해야 통과한다.
+IncidentOps 복구 PR(head 가 incidentops/ 이거나 작성자가 IncidentOps App)은 다음을 모두 만족해야 통과한다.
   1. 바뀐 파일은 허용 목록의 1개, 바뀐 줄은 1줄, 바뀐 값은 대상 컨테이너의 resources.limits.memory 하나
   2. 최신 main 의 현재 값이 커밋 트레일러 IncidentOps-From 과 같다(그 사이 바뀌었으면 실패)
   3. 새 값은 IncidentOps-To 와 같고, main 의 Git 이력에서 현재 값 직전에 쓰던 값이다(복원만 허용)
   4. 현재 값 < 새 값 <= 상한, 새 값 >= requests.memory
   5. PR 의 커밋은 Bot 커밋이거나 main 을 합친 merge 커밋뿐이다
 그 밖의 PR 은 검사 대상이 아니라고 알리고 통과한다.
+INCIDENTOPS_APP_LOGIN(워크플로 env, 예: "<slug>[bot]")이 비어 있으면 모든 Bot PR 을 검사한다(닫힌 쪽으로 동작).
 """
 
 from __future__ import annotations
@@ -76,9 +77,10 @@ def previous_value(repo: str, base: str, path: str, deployment: str, container: 
     raise Fail("Git 이력에 직전 값이 없다")
 
 
-def check(repo: str, base: str, head: str, head_ref: str, author_type: str) -> str:
-    if not head_ref.startswith("incidentops/") and author_type != "Bot":
-        return "검사 대상 아님(사람이 만든 일반 PR)"
+def check(repo: str, base: str, head: str, head_ref: str, author_type: str, author_login: str = "", app_login: str = "") -> str:
+    ours = author_type == "Bot" and (not app_login or author_login == app_login)
+    if not head_ref.startswith("incidentops/") and not ours:
+        return "검사 대상 아님(IncidentOps 가 아닌 일반 PR)"
     allow = json.loads(git(repo, "show", f"{base}:{ALLOW}"))
     names = git(repo, "diff", "--name-only", "--no-renames", f"{base}...{head}").split("\n")
     names = [n for n in names if n]
@@ -129,9 +131,11 @@ def main() -> int:
     a = argparse.ArgumentParser()
     for n in ("repo", "base", "head", "head-ref", "author-type"):
         a.add_argument(f"--{n}", required=n != "repo", default=".")
+    a.add_argument("--author-login", default="")
+    a.add_argument("--app-login", default="")
     o = a.parse_args()
     try:
-        print(check(o.repo, o.base, o.head, o.head_ref, o.author_type))
+        print(check(o.repo, o.base, o.head, o.head_ref, o.author_type, o.author_login, o.app_login))
     except (Fail, KeyError, TypeError, ValueError) as e:
         print("실패:", e)
         return 1

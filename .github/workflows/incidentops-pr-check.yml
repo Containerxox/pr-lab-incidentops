@@ -22,7 +22,10 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+          AUTHOR_LOGIN: ${{ github.event.pull_request.user.login }}
+          # IncidentOps App 의 로그인("<slug>[bot]"). App 을 만든 뒤 적는다. 비어 있으면 모든 Bot PR 을 검사한다
+          INCIDENTOPS_APP_LOGIN: "prlab-incidentops[bot]"
         run: |
           git fetch --no-tags origin "pull/${NUMBER}/head"
-          pip install --quiet pyyaml==6.0.2
-          python scripts/check_pr.py --base HEAD --head "$HEAD_SHA" --head-ref "$HEAD_REF" --author-type "$AUTHOR_TYPE"
+          pip install --quiet pyyaml==6.0.3
+          python scripts/check_incidentops_pr.py --base HEAD --head "$HEAD_SHA" --head-ref "$HEAD_REF" --author-type "$AUTHOR_TYPE" --author-login "$AUTHOR_LOGIN" --app-login "$INCIDENTOPS_APP_LOGIN"
